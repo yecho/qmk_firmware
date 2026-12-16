@@ -16,7 +16,11 @@
  */
 
 #include "../../../lib/rdr_lib/rdr_common.h"
-#include "features/layer_lock.h"
+// NOTE: features/layer_lock.h is intentionally NOT included. QMK 0.35 ships a
+// built-in layer lock (quantum/layer_lock.h, pulled in by quantum.h via
+// LAYER_LOCK_ENABLE) and the Evo80 keymaps use its QK_LAYER_LOCK/QK_LLCK
+// keycodes (0x7C7B), which match QMK's built-in values. The bundled
+// features/layer_lock.{c,h} is a pre-0.35 copy and must not be compiled.
 #include "features/select_word.h"
 
 #define BATT_LED_START_IDX 35
@@ -516,8 +520,11 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     return false;
 }
 
-void notify_usb_device_state_change_user(enum usb_device_state usb_device_state) {
-    bool is_configured = (usb_device_state == USB_DEVICE_STATE_CONFIGURED);
+// QMK 0.35: the hook signature changed from `enum usb_device_state` to the
+// `struct usb_device_state` defined in tmk_core/protocol/usb_device_state.h
+// (the enum was replaced by a struct with a configure_state member).
+void notify_usb_device_state_change_user(struct usb_device_state usb_device_state) {
+    bool is_configured = (usb_device_state.configure_state == USB_DEVICE_STATE_CONFIGURED);
     if (Keyboard_Info.Key_Mode == QMK_USB_MODE) {
         Usb_If_Ok = is_configured;
         Usb_If_Ok_Led = is_configured;
@@ -623,13 +630,16 @@ bool process_detected_host_os_kb(os_variant_t detected_os) {
 */
 
 #ifdef DYNAMIC_MACRO_ENABLE
-void dynamic_macro_record_start_user(int8_t direction) {
+// QMK 0.35 changed these hooks to return bool (true = continue processing).
+bool dynamic_macro_record_start_user(int8_t direction) {
     dMacro = direction;
+    return true;
 }
 
 
-void dynamic_macro_record_end_user(int8_t direction) {
+bool dynamic_macro_record_end_user(int8_t direction) {
     dMacro = 0;
+    return true;
 }
 #endif
 
@@ -645,7 +655,10 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 #endif
 */
 #ifdef LAYER_LOCK_ENABLE
-    if (!process_layer_lock(keycode, record, QK_LAYER_LOCK)) { return false; }
+    // QMK 0.35 built-in layer lock: process_layer_lock() takes 2 args and
+    // handles QK_LAYER_LOCK (0x7C7B) internally. The old bundled feature
+    // used a 3-arg process_layer_lock(keycode, record, QK_LAYER_LOCK).
+    if (!process_layer_lock(keycode, record)) { return false; }
 #endif
 #ifdef SELECT_WORD_ENABLE
     if (!process_select_word(keycode, record)) { return false; }

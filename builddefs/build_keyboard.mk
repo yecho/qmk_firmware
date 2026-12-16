@@ -534,6 +534,18 @@ $(INTERMEDIATE_OUTPUT)_DEFS := \
 	-DQMK_KEYMAP=\"$(KEYMAP)\" -DQMK_KEYMAP_H=\"$(KEYMAP).h\" -DQMK_KEYMAP_CONFIG_H=\"$(KEYMAP_PATH)/config.h\" \
 	$(OPT_DEFS)
 $(INTERMEDIATE_OUTPUT)_INC :=  $(VPATH) $(EXTRAINCDIRS) $(KEYBOARD_PATHS)
+# essemi_soc's eeprom_driver.h collides by name with QMK's
+# drivers/eeprom/eeprom_driver.h. platform.mk prepends its own dirs to
+# EXTRAINCDIRS AFTER keyboard rules.mk runs, so re-order here at the point of
+# consumption: essemi_soc/include must precede drivers/eeprom so the essemi_soc
+# sources resolve "eeprom_driver.h" to essemi_soc's header. QMK's own EEPROM
+# driver sources are not compiled for this board (EEPROM_DRIVER is not 'custom').
+# The essemi_shim dir (which provides an eeprom_driver.h forwarding to essemi_soc
+# + eeprom_driver_init) must come FIRST of all, so QMK core files like
+# quantum/keyboard.c also resolve "eeprom_driver.h" to the shim.
+ifneq ($(strip $(ESSEMI_SOC_DIR)),)
+  override $(INTERMEDIATE_OUTPUT)_INC := $(ES32_SHIM_DIR) $(ESSEMI_SOC_DIR)/include $(filter-out $(ES32_SHIM_DIR) $(ESSEMI_SOC_DIR)/include,$($(INTERMEDIATE_OUTPUT)_INC))
+endif
 $(INTERMEDIATE_OUTPUT)_CONFIG := $(CONFIG_H) $(POST_CONFIG_H)
 
 # Default target.

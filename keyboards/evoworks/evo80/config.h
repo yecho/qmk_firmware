@@ -26,23 +26,10 @@
 /*
  * Force NKRO
  *
- * Force NKRO (nKey Rollover) to be enabled by default, regardless of the saved
- * state in the bootmagic EEPROM settings. (Note that NKRO must be enabled in the
- * makefile for this to work.)
- *
- * If forced on, NKRO can be disabled via magic key (default = LShift+RShift+N)
- * until the next keyboard reset.
- *
- * NKRO may prevent your keystrokes from being detected in the BIOS, but it is
- * fully operational during normal computer usage.
- *
- * For a less heavy-handed approach, enable NKRO via magic key (LShift+RShift+N)
- * or via bootmagic (hold SPACE+N while plugging in the keyboard). Once set by
- * bootmagic, NKRO mode will always be enabled until it is toggled again during a
- * power-up.
+ * NKRO is enabled by default via "host": {"default": {"nkro": true}} in
+ * keyboard.json (FORCE_NKRO was removed from config.h in QMK 0.35).
  *
  */
-#define FORCE_NKRO
 /*
  * Feature disable options
  * These options are also useful to firmware size reduction.
@@ -94,10 +81,15 @@
 #define RGB_MATRIX_SLEEP
 
 // custom keycodes
-#define LAYER_LOCK_ENABLE
+// Note: LAYER_LOCK_ENABLE is intentionally NOT defined here — QMK 0.35 has a
+// built-in layer lock (quantum/layer_lock.h) that quantum.h pulls in when
+// LAYER_LOCK_ENABLE is set. The Evo80 uses QMK's built-in layer lock via the
+// QK_LAYER_LOCK/QK_LLCK keycode aliases below; the bundled
+// features/layer_lock.{c,h} (a pre-QMK-0.35 copy) must not be compiled or
+// included, or the declarations conflict.
 #define SELECT_WORD_ENABLE
-#define QK_LAYER_LOCK 0x7C7B
-#define QK_LLCK QK_LAYER_LOCK
+// QK_LAYER_LOCK (0x7C7B) and QK_LLCK are provided by QMK 0.35's built-in
+// keycodes.h (quantum/keycodes.h) — do not redefine them here.
 #define QK_SELECT_WORD 0x7C7C
 #define QK_SELW QK_SELECT_WORD
 #define MAC_SPT 0x7C7D

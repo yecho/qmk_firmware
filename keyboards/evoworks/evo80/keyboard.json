@@ -12,6 +12,11 @@
         "rows": [ "B0", "B3", "B4", "B5", "B6", "B7" ]
     },
     "diode_direction": "ROW2COL",
+    "host": {
+        "default": {
+            "nkro": true
+        }
+    },
     "features": {
         "bootmagic": true,
         "extrakey": true,
@@ -24,7 +29,6 @@
     "rgb_matrix": {
         "driver": "custom",
         "animations": {
-            "solid_color": true,
             "alphas_mods": true,
             "gradient_up_down": true,
             "gradient_left_right": true,

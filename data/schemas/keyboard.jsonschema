@@ -62,6 +62,7 @@
             "enum": [
                 "cortex-m0",
                 "cortex-m0plus",
+                "FS026",
                 "cortex-m3",
                 "cortex-m4",
                 "cortex-m7",

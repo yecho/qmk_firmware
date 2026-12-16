@@ -959,4 +959,9 @@ ifneq ($(findstring FS026, $(MCU)),)
   # closed-source librdrcommon.a (see builddefs/common_features.mk).
   ES32_MD_HAL_DIR ?=
   ESSEMI_SOC_DIR ?=
+
+  # NOTE: vendor-warning suppressions for the Essemi md_* HAL live in the
+  # keyboard's rules.mk (keyboards/evoworks/evo80/rules.mk), NOT here: this
+  # FS026 block matches on findstring FS026 $(MCU), but MCU is cortex-m0 for
+  # the Evo80, so this block never runs for that keyboard.
 endif

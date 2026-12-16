@@ -38,6 +38,9 @@
     "NO_USB_STARTUP_CHECK": {"info_key": "usb.no_startup_check", "value_type": "bool"},
     "PIN_COMPATIBLE": {"info_key": "pin_compatible"},
     "PLATFORM_KEY": {"info_key": "platform_key", "to_json": false},
+    // Essemi FS026 (Evo80): the processor name is not a valid C identifier for
+    // the MCU variable, so keep the real target in rules.mk (MCU = cortex-m0).
+    "FS026": {"info_key": "processor", "to_c": false, "warn_duplicate": false},
     "PS2_DRIVER": {"info_key": "ps2.driver"},
     "PS2_ENABLE": {"info_key": "ps2.enabled", "value_type": "bool"},
     "PS2_MOUSE_ENABLE": {"info_key": "ps2.mouse_enabled", "value_type": "bool"},
