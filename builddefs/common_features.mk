@@ -743,6 +743,15 @@ ifeq ($(strip $(LIB8TION_ENABLE)), yes)
     SRC += $(LIB_PATH)/lib8tion/lib8tion.c
 endif
 
+# The Evo80 radio-control layer is provided either by the closed-source
+# librdrcommon.a (default) or by the open-source essemi_soc module
+# (when ESSEMI_SOC_DIR is set — see keyboards/evoworks/evo80/rules.mk).
+ifeq ($(strip $(ESSEMI_SOC_DIR)),)
+  LIB_NAME = rdrcommon
+  LIBRARY = $(LIB_PATH)/rdr_lib/lib$(LIB_NAME).a
+  LDFLAGS += -L$(LIB_PATH)/rdr_lib -l$(LIB_NAME)
+endif
+
 VALID_HAPTIC_DRIVER_TYPES := drv2605l solenoid
 ifeq ($(strip $(HAPTIC_ENABLE)),yes)
     ifeq ($(filter $(HAPTIC_DRIVER),$(VALID_HAPTIC_DRIVER_TYPES)),)

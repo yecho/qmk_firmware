@@ -911,3 +911,52 @@ ifneq ($(findstring GD32VF103, $(MCU)),)
 
   USE_FPU ?= no
 endif
+
+ifneq ($(findstring FS026, $(MCU)),)
+  # Cortex version
+  MCU = cortex-m0
+
+  # ARM version, CORTEX-M0/M1 are 6, CORTEX-M3/M4 are 7
+  ARMV = 6
+
+  ## chip/board settings
+  # - the next two should match the directories in
+  #   <chibios[-contrib]>/os/hal/ports/$(MCU_PORT_NAME)/$(MCU_SERIES)
+  #   OR
+  #   <chibios[-contrib]>/os/hal/ports/$(MCU_FAMILY)/$(MCU_SERIES)
+  MCU_FAMILY = ES32
+  MCU_SERIES = FS026
+
+  # Linker script to use
+  # - it should exist either in <chibios>/os/common/startup/ARMCMx/compilers/GCC/ld/
+  #   or <keyboard_dir>/ld/
+  # FS026 ships its linker script + startup in chibios-contrib, so point
+  # STARTUPLD_CONTRIB there (mirrors the RP2040 branch) and add it to LDFLAGS.
+  STARTUPLD_CONTRIB = $(CHIBIOS_CONTRIB)/os/common/startup/ARMCMx/compilers/GCC/ld
+  MCU_LDSCRIPT ?= FS026
+  LDFLAGS += -L $(STARTUPLD_CONTRIB)
+
+  # Startup code to use
+  #  - it should exist in <chibios>/os/common/startup/ARMCMx/compilers/GCC/mk/
+  MCU_STARTUP ?= FS026
+
+  USE_FPU ?= no
+
+  # UF2 settings
+  UF2_FAMILY ?= STM32F0
+
+  # Bootloader address for STM32 DFU
+  ES32_BOOTLOADER_ADDRESS ?= 0x1FFFC800
+
+  # --- Essemi md_* HAL + open-source SoC layer (essemi_soc) -----------------
+  # The ChibiOS ES32 LLD drivers and the FS026 board wrap the Essemi md_* HAL,
+  # but the md_* HAL .c sources are NOT vendored in chibios-contrib — they come
+  # from the Essemi SDK (Drivers/MD/ES32F0283/Source). Point ES32_MD_HAL_DIR at
+  # that source tree (outside the repo, e.g. the extracted ES32_SDK), and
+  # ESSEMI_SOC_DIR at the open-source replacement for librdrcommon.a.
+  #
+  # When ESSEMI_SOC_DIR is set, the build links essemi_soc instead of the
+  # closed-source librdrcommon.a (see builddefs/common_features.mk).
+  ES32_MD_HAL_DIR ?=
+  ESSEMI_SOC_DIR ?=
+endif
