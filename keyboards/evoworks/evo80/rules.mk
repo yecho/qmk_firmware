@@ -68,6 +68,20 @@ ifneq ($(strip $(ES32_MD_HAL_DIR)),)
   $(shell mkdir -p $(ES32_SHIM_DIR) 2>/dev/null)
   $(shell printf '#pragma once\n#include "fs026.h"\n' > $(ES32_SHIM_DIR)/es32f0283.h 2>/dev/null)
   $(shell printf '#pragma once\n#include "system_fs026.h"\n' > $(ES32_SHIM_DIR)/system_es32f0283.h 2>/dev/null)
+  # Self-healing fix for an upstream chibios-contrib bug: system_fs026.h has a
+  # mismatched header guard (#ifndef __SYSTEM_FS026_H__ but #define
+  # __SYSTEM_ES32F0283_H__), which trips -Werror=header-guard and breaks the
+  # FS026 build. chibios-contrib is pinned to an upstream commit, so a local
+  # edit would be lost on `git submodule update`. Repair it in-place on every
+  # build instead (idempotent: only rewrites when the bug is present).
+  # TODO: upstream this one-line fix to qmk/ChibiOS-Contrib and bump the pin,
+  #       then this shell line can be removed.
+  # NOTE: use $(TOP_DIR)/lib/chibios-contrib directly — CHIBIOS_CONTRIB is only
+  # defined later in platforms/chibios/platform.mk, so it is empty here.
+  $(shell f="$(TOP_DIR)/lib/chibios-contrib/os/common/ext/CMSIS/ES32/FS026/system_fs026.h"; \
+          if [ -f "$$f" ] && grep -q '__SYSTEM_ES32F0283_H__' "$$f"; then \
+              sed -i.bak 's/#define __SYSTEM_ES32F0283_H__/#define __SYSTEM_FS026_H__/' "$$f" && rm -f "$$f.bak"; \
+          fi 2>/dev/null)
   # quantum/keyboard.c, quantum/nvm/eeprom/nvm_eeconfig.c etc. include
   # "eeprom_driver.h" and call eeprom_driver_init()/eeprom_driver_format().
   # essemi_soc provides those symbols, but its eeprom_driver.h only declares
