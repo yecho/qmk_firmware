@@ -175,21 +175,72 @@ static inline bool kb_get_lock_state(void) {
     return Keyboard_Status.System_Led_Status & 0x06;
 }
 
+// --- keycode -> LED index memoization cache -------------------------------
+// get_led_index_for_keycode() does a full MATRIX_ROWS x MATRIX_COLS scan with
+// a keymap read per position, and is called up to 5x per RGB frame. The
+// queried keycodes/layers are fixed constants, so the result only changes when
+// the keymap changes (VIA / dynamic-keymap edits, which arrive as raw HID
+// commands). We memoize the resolution and invalidate the whole cache from
+// via_command_kb(), which QMK calls on every raw HID command before dispatch.
+#define LED_IDX_CACHE_SLOTS 8
+typedef struct {
+    uint16_t keycode;
+    uint8_t  layer;
+    uint8_t  led_index;
+} led_index_cache_entry_t;
+
+static led_index_cache_entry_t led_index_cache[LED_IDX_CACHE_SLOTS];
+static uint8_t led_index_cache_next = 0;
+
+static inline void led_index_cache_invalidate(void) {
+    for (uint8_t i = 0; i < LED_IDX_CACHE_SLOTS; i++) {
+        led_index_cache[i].keycode   = 0xFFFF; // never a valid keycode
+        led_index_cache[i].led_index = NO_LED;
+    }
+    led_index_cache_next = 0;
+}
+
 static inline uint8_t get_led_index_for_keycode(uint16_t target_keycode, uint8_t layer) {
-    for (uint_fast8_t row = 0; row < MATRIX_ROWS; row++) {
+    for (uint8_t i = 0; i < LED_IDX_CACHE_SLOTS; i++) {
+        if (led_index_cache[i].keycode == target_keycode && led_index_cache[i].layer == layer) {
+            return led_index_cache[i].led_index;
+        }
+    }
+    // Cache miss: resolve by scanning the keymap.
+    uint8_t result = NO_LED;
+    for (uint_fast8_t row = 0; row < MATRIX_ROWS && result == NO_LED; row++) {
         for (uint_fast8_t col = 0; col < MATRIX_COLS; col++) {
             uint8_t led_index = g_led_config.matrix_co[row][col];
             if (led_index == NO_LED) {
-                continue; 
+                continue;
             }
             keypos_t pos = {.row = (uint8_t)row, .col = (uint8_t)col};
             if (keymap_key_to_keycode(layer, pos) == target_keycode) {
-                return led_index;
+                result = led_index;
+                break;
             }
         }
     }
-    return NO_LED;
+    // Store in cache (round-robin overwrite).
+    led_index_cache[led_index_cache_next].keycode   = target_keycode;
+    led_index_cache[led_index_cache_next].layer     = layer;
+    led_index_cache[led_index_cache_next].led_index = result;
+    led_index_cache_next = (uint8_t)((led_index_cache_next + 1) % LED_IDX_CACHE_SLOTS);
+    return result;
 }
+
+// Invalidate the LED-index cache whenever the host sends any raw HID command.
+// Keymap edits (id_dynamic_keymap_set_keycode/set_buffer/reset) are the only
+// way the cached mapping can go stale, and they arrive as raw HID commands.
+// Returning false lets QMK's VIA handler process the command normally.
+#ifdef VIA_ENABLE
+bool via_command_kb(uint8_t *data, uint8_t length) {
+    (void)data;
+    (void)length;
+    led_index_cache_invalidate();
+    return false;
+}
+#endif
 
 static inline void Set_Factory_Defaults(void) {
     Keyboard_Info.Batt_Number     = 50;
